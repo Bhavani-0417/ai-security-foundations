@@ -77,3 +77,20 @@ python ps1_basics/users_csv_to_sqlite.py
 
 ### Production Note
 - In a real service, logs would mask raw email addresses, database imports would run inside an explicit transaction (`with connect:`) for automatic rollback on batch failure, and any CSV re-export would guard against spreadsheet formula injection (leading `=`, `+`, `-`, `@`).
+## Problem Statement 1 — Tasks 1.4 & 1.5: Existing Code Links (`EduAI-suite`)
+
+These two files live in my separate public repository (`Bhavani-0417/EduAI-suite`) rather than inside `ai-security-foundations`.
+
+### Task 1.4 — Most Complex Python Code
+**File:** https://github.com/Bhavani-0417/EduAI-suite/blob/main/backend/app/services/notes/notes_service.py
+
+- **What it does:** `upload_note()` orchestrates the full note ingestion pipeline—bounded 10 MB read (`MAX_NOTE_UPLOAD_BYTES + 1`), extension + content validation, private authenticated Cloudinary upload (`type="authenticated"`), PDF/OCR text extraction, Gemini classification/summary, overlapping chunking (`chunk_size=500`, `overlap=50`), ChromaDB indexing, and encrypted PostgreSQL persistence. `get_notes()` decrypts fields in memory using SQLAlchemy's `set_committed_value()` so ORM objects aren't marked dirty and accidentally flushed back as plaintext. `ask_question()` verifies ChromaDB `note_id` hits against PostgreSQL ownership (`Note.student_id == student_id`) before building prompt context.
+- **Resilience & failure handling:** If indexing or DB persistence fails after uploading or writing chunks, the `except` block rolls back PostgreSQL and attempts compensating cleanup on both ChromaDB (`delete_from_collection()`) and Cloudinary (`destroy_authenticated_asset()`).
+- **Known limitations noted for next iteration:** `db.refresh(note)` sits inside the same `try` block as `db.commit()` (a post-commit refresh failure would trigger external cleanup despite the committed row); `pytesseract.tesseract_cmd` uses a hardcoded Windows path instead of an env var; `chunk_text()` lacks an `overlap >= chunk_size` guard; and `os`/`Optional` imports are unused.
+
+### Task 1.5 — Most Complex Database Code
+**File:** https://github.com/Bhavani-0417/EduAI-suite/blob/main/backend/scripts/migrate_notes_encryption.py
+
+- **What it does:** Coordinates an in-place encryption migration across **PostgreSQL** (`file_name`, `subject`, `topic`, `chapter`, `extracted_text`, `summary`) and **ChromaDB** (`BATCH_SIZE = 250`). Defaults to dry-run mode and requires `--apply` to write changes.
+- **Data safety & security choices:** Preserves existing ChromaDB embeddings and IDs (`embeddings is None` guard, `.tolist()` conversion) so no re-embedding occurs; minimizes Chroma metadata down to `{"note_id": note_id}` or `{"legacy_unmapped": True}` (removing plaintext filenames); matches legacy chunks only when `owner + filename` resolves uniquely (`len(candidates) == 1`); encrypts orphaned `student_*` collections while marking them unlinked; and decrypts `note.file_name` inside `_note_lookup()` so re-runs stay resumable.
+- **Known limitations noted for next iteration:** `if apply and changed and changed % 100 == 0:` runs outside the inner field loop (so batch commits can skip exact multiples of 100); PostgreSQL commits before ChromaDB runs (resumable on re-run via prefix checks, rather than atomic cross-store); the final `"Applied"` log prints the pre-scan count instead of the actual updated count; and embeddings remain unencrypted vector representations (requiring strict tenant scoping and disk-level protection on `CHROMA_PERSIST_DIR`).
