@@ -1,0 +1,21 @@
+name,email
+Aarav Mehta,aarav.mehta@example.com
+Ananya O'Brien,ananya.obrien@example.com
+  Kabir Nair  ,  Kabir.Nair@Example.COM  
+"Nair, Vikram",vikram.nair@example.org
+Priya Subramanian,priya.subramanian@example.com
+Soraia Méndez,soraia.mendez@example.net
+Rohan Kulkarni,rohan.kulkarni@example.com
+Meera-Lakshmi Iyer,meera.iyer@example.org
+Devon Brooks,devon+alerts@example.com
+Tanvi Deshmukh,tanvi.deshmukh@example.com
+Nikhil Reddy,nikhil.reddy@example.net
+Farah Al-Mansoor,farah.almansoor@example.org
+"Test'; DROP TABLE users;--",sqli.test@example.com
+Aarav Duplicate,AARAV.MEHTA@example.com
+kabir nair,kabir.nair@example.com
+Sameera Joshi,not-an-email
+,missing.name@example.com
+No Email,
+Bad Domain,user@invalid
+Extra Col,extra.col@example.com,admin
