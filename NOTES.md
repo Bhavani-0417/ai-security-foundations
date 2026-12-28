@@ -114,6 +114,7 @@ The embeddings themselves aren't encrypted, so I need strict tenant scoping and 
 | **ML** | **A** |I've completed my B.Tech in AI & DS and the NPTEL Python for Data Science course. I can build standard supervised and unsupervised pipelines, validate data and run evaluations independently in Python. |
 
 ### Q2 — Key Architectural Components of an LLM-Based Chatbot (High-Level)
+```mermaid
 flowchart LR
     U[User / Client UI] --> GW[API Gateway<br/>Auth, Rate Limits, Validation]
     GW --> IG[Input Guardrails<br/>Prompt Injection & PII Checks]
@@ -134,6 +135,7 @@ flowchart LR
     GW -.-> OBS[Observability & Evals<br/>Redacted Logs, Traces, Feedback]
     ORC -.-> OBS
     LLM -.-> OBS
+```
 
 #### How I Break It Down
 - **Client / UI Layer:** This is the chat screen. It handles login sessions, streams the response (SSE/WebSockets), collects feedback and shows clear timeout or error messages.
